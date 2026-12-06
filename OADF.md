@@ -25,7 +25,7 @@ An OADF package is a directory (or a zip of that directory). The root contains `
 
 ```text
 oadf.yaml
-Athens Archery.club.yaml
+Trilofos Archery.club.yaml
 people/maria.person.yaml
 programmes/form-block.programme.yaml
 archers/maria/2026-10-20.session.yaml
@@ -79,8 +79,8 @@ Unknown top-level keys are ignored by readers that do not understand them and mu
 ```yaml
 oadf: 1
 type: manifest
-title: Athens Archery — Maria package
-club: Athens Archery.club.yaml
+title: Trilofos Archery — Maria package
+club: Trilofos Archery.club.yaml
 people:
   - people/maria.person.yaml
   - people/elena.person.yaml
@@ -166,7 +166,7 @@ extensions:
 oadf: 1
 type: club
 id: trilofos-archery
-title: Athens Archery
+title: Trilofos Archery
 description: Indoor hall club.
 members:
   - { person: maria, roles: [archer] }

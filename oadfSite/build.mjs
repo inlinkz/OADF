@@ -217,7 +217,7 @@ function homePage() {
     <h2>A package</h2>
     <p>The root holds <code>oadf.yaml</code>. Every path inside a document is relative to that root. This tree is the shape; the names are an illustration.</p>
     <pre class="tree">oadf.yaml
-Athens Archery.club.yaml
+Trilofos Archery.club.yaml
 people/maria.person.yaml
 programmes/form-block.programme.yaml
 archers/maria/2026-10-20.session.yaml
