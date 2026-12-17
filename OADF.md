@@ -37,7 +37,7 @@ archers/maria/equipment/indoor-recurve.equipment.yaml
 targets/wa-full.target.yaml
 ```
 
-A zip is only transport. Unpacking restores the same tree. The archive is not a document type.
+A zip is only transport. Unpacking restores the same tree. The archive is not a document type. QR transfer (`qr.md`) is also transport only: scanning restores a single OADF document or the same zip package.
 
 Solo use is a package with one person and no club file. Club and coaching are optional.
 
@@ -697,4 +697,4 @@ A writer:
 
 ## Worked package
 
-See the `example/` directory in this repository. Bluetooth radio layouts stay in `bluetooth.md` and feed aim CSV columns; they are not part of the YAML encoding.
+See the `example/` directory in this repository. Bluetooth radio layouts stay in `bluetooth.md` and feed aim CSV columns; they are not part of the YAML encoding. Offline QR code transfer framing stays in `qr.md`; it is transport only and does not change the document encoding.

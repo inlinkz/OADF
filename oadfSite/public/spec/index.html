@@ -17,7 +17,7 @@
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="/"><img src="/mark.svg" alt="">OADF</a>
-    <nav class="site-nav" aria-label="Site"><a href="/spec/" aria-current="page">Specification</a><a href="/example/">Example</a><a href="/license/">License</a></nav>
+    <nav class="site-nav" aria-label="Site"><a href="/spec/" aria-current="page">Specification</a><a href="/qr/">QR transfer</a><a href="/example/">Example</a><a href="/license/">License</a></nav>
   </header>
   <main id="content">
   <div class="wrap spec">
@@ -46,7 +46,7 @@ archers/maria/series/heart-2026-10-20.csv
 archers/maria/media/end-1-1.jpg
 archers/maria/equipment/indoor-recurve.equipment.yaml
 targets/wa-full.target.yaml</code></pre>
-<p>A zip is only transport. Unpacking restores the same tree. The archive is not a document type.</p>
+<p>A zip is only transport. Unpacking restores the same tree. The archive is not a document type. QR transfer (<code>qr.md</code>) is also transport only: scanning restores a single OADF document or the same zip package.</p>
 <p>Solo use is a package with one person and no club file. Club and coaching are optional.</p>
 <h2 id="documents">Documents</h2>
 <div class="table-scroll"><table><thead><tr><th>Type</th><th>File name pattern</th><th>Role</th></tr></thead><tbody><tr><td><code>manifest</code></td><td><code>oadf.yaml</code></td><td>Package version and optional index</td></tr><tr><td><code>club</code></td><td><code>*.club.yaml</code></td><td>Members and coach→archer links</td></tr><tr><td><code>person</code></td><td><code>*.person.yaml</code></td><td>One archer and/or coach</td></tr><tr><td><code>programme</code></td><td><code>*.programme.yaml</code></td><td>Multi-session plan, no scores</td></tr><tr><td><code>session_template</code></td><td><code>*.session-template.yaml</code></td><td>One practice plan, no date</td></tr><tr><td><code>session</code></td><td><code>*.session.yaml</code></td><td>One dated practice</td></tr><tr><td><code>scorecard</code></td><td><code>*.scorecard.yaml</code></td><td>Scored arrows</td></tr><tr><td><code>bulk</code></td><td><code>*.bulk.yaml</code></td><td>Arrow counts without per-arrow scores</td></tr><tr><td><code>equipment</code></td><td><code>*.equipment.yaml</code></td><td>One gear item and its revisions</td></tr><tr><td><code>target</code></td><td><code>*.target.yaml</code></td><td>One face, known or custom</td></tr><tr><td>series</td><td><code>*.csv</code></td><td>Dense samples (sidecar)</td></tr><tr><td>media</td><td><code>*.jpg</code> / <code>*.png</code> / <code>*.webp</code> / <code>*.heic</code></td><td>Photos (sidecar)</td></tr></tbody></table></div>
@@ -384,7 +384,7 @@ media:
 <p>A writer:</p>
 <ul><li>Emits UTC times as ISO-8601 <code>Z</code>.</li><li>Emits face coordinates with +y up, radius 10.</li><li>Names <code>target</code> on a scorecard when the face is known. Zone geometry uses the same coordinates.</li><li>Emits series and photos as sidecars, never inlined bytes or sample matrices in YAML.</li><li>Uses 1-based <code>card.end.arrow</code> keys.</li><li>Round-trips unknown fields it does not own.</li><li>May omit club/person files in a solo package.</li></ul>
 <h2 id="worked-package">Worked package</h2>
-<p>See the <code>example/</code> directory in this repository. Bluetooth radio layouts stay in <code>bluetooth.md</code> and feed aim CSV columns; they are not part of the YAML encoding.</p>
+<p>See the <code>example/</code> directory in this repository. Bluetooth radio layouts stay in <code>bluetooth.md</code> and feed aim CSV columns; they are not part of the YAML encoding. Offline QR code transfer framing stays in <code>qr.md</code>; it is transport only and does not change the document encoding.</p>
     </article>
   </div></main>
   <footer class="site-footer">

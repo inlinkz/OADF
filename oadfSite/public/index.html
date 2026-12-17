@@ -17,14 +17,14 @@
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="/"><img src="/mark.svg" alt="">OADF</a>
-    <nav class="site-nav" aria-label="Site"><a href="/spec/">Specification</a><a href="/example/">Example</a><a href="/license/">License</a></nav>
+    <nav class="site-nav" aria-label="Site"><a href="/spec/">Specification</a><a href="/qr/">QR transfer</a><a href="/example/">Example</a><a href="/license/">License</a></nav>
   </header>
   <main id="content">
   <div class="wrap">
     <p class="kicker">Version 1</p>
     <h1>Open Archery Data Format</h1>
     <p class="lede">A directory of YAML and CSV for archery training. The same package is meant to be read by a person, a statistics tool, or a language model.</p>
-    <p>A package holds clubs, people, programmes, sessions, scores, equipment, sensor series, and photos. A zip is only transport: unpacking restores the same tree. The text of the <a href="/spec/">specification</a> is the contract. The <a href="/example/">worked package</a> is the oracle.</p>
+    <p>A package holds clubs, people, programmes, sessions, scores, equipment, sensor series, and photos. A zip is only transport: unpacking restores the same tree. Offline device-to-device <a href="/qr/">QR transfer</a> is transport too, moving a single document or package without a network or vendor lock-in. The text of the <a href="/spec/">specification</a> is the contract. The <a href="/example/">worked package</a> is the oracle.</p>
 
     <h2>A package</h2>
     <p>The root holds <code>oadf.yaml</code>. Every path inside a document is relative to that root. This tree is the shape; the names are an illustration.</p>

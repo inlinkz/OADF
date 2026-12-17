@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.dirname(root);
 const specPath = path.join(repo, "OADF.md");
+const qrPath = path.join(repo, "qr.md");
 const licensePath = path.join(repo, "LICENSE");
 const exampleDir = path.join(repo, "example");
 const outDir = path.join(root, "public");
 const staticDir = path.join(root, "static");
 
 const specMarkdown = fs.readFileSync(specPath, "utf8").replace(/\r\n/g, "\n");
+const qrMarkdown = fs.readFileSync(qrPath, "utf8").replace(/\r\n/g, "\n");
 const licenseText = fs.readFileSync(licensePath, "utf8").replace(/\r\n/g, "\n").trimEnd();
 
 function escapeHtml(value) {
@@ -164,6 +166,7 @@ function layout({ title, description, pathName, current, body }) {
   const canonical = `https://oadf.dev${pathName}`;
   const nav = [
     ["/spec/", "Specification"],
+    ["/qr/", "QR transfer"],
     ["/example/", "Example"],
     ["/license/", "License"],
   ]
@@ -212,7 +215,7 @@ function homePage() {
     <p class="kicker">Version 1</p>
     <h1>Open Archery Data Format</h1>
     <p class="lede">A directory of YAML and CSV for archery training. The same package is meant to be read by a person, a statistics tool, or a language model.</p>
-    <p>A package holds clubs, people, programmes, sessions, scores, equipment, sensor series, and photos. A zip is only transport: unpacking restores the same tree. The text of the <a href="/spec/">specification</a> is the contract. The <a href="/example/">worked package</a> is the oracle.</p>
+    <p>A package holds clubs, people, programmes, sessions, scores, equipment, sensor series, and photos. A zip is only transport: unpacking restores the same tree. Offline device-to-device <a href="/qr/">QR transfer</a> is transport too, moving a single document or package without a network or vendor lock-in. The text of the <a href="/spec/">specification</a> is the contract. The <a href="/example/">worked package</a> is the oracle.</p>
 
     <h2>A package</h2>
     <p>The root holds <code>oadf.yaml</code>. Every path inside a document is relative to that root. This tree is the shape; the names are an illustration.</p>
@@ -288,6 +291,33 @@ function specPage() {
     description: "OADF version 1 specification: package layout, documents, scores, series, equipment, and conformance.",
     pathName: "/spec/",
     current: "/spec/",
+    body,
+  });
+}
+
+function qrPage() {
+  const { html, toc } = renderBlocks(parse(qrMarkdown));
+  const tocHtml = toc
+    .map((item) => {
+      const cls = item.level === 3 ? ' class="sub"' : "";
+      return `<a href="#${item.id}"${cls}>${inline(item.text)}</a>`;
+    })
+    .join("");
+  const body = `
+  <div class="wrap spec">
+    <nav class="toc" aria-label="QR transfer">
+      <p>Contents</p>
+      ${tocHtml}
+    </nav>
+    <article class="article">
+      ${html}
+    </article>
+  </div>`;
+  return layout({
+    title: "QR transfer · Open Archery Data Format",
+    description: "OADF version 1 offline QR code transfer specification: single and multi-frame encoding, decoding, safety limits, and test vectors.",
+    pathName: "/qr/",
+    current: "/qr/",
     body,
   });
 }
@@ -383,13 +413,21 @@ const files = copyExample();
 fs.writeFileSync(path.join(outDir, "index.html"), homePage());
 fs.mkdirSync(path.join(outDir, "spec"), { recursive: true });
 fs.writeFileSync(path.join(outDir, "spec", "index.html"), specPage());
+fs.mkdirSync(path.join(outDir, "qr"), { recursive: true });
+fs.writeFileSync(path.join(outDir, "qr", "index.html"), qrPage());
 fs.mkdirSync(path.join(outDir, "example"), { recursive: true });
 fs.writeFileSync(path.join(outDir, "example", "index.html"), examplePage(files));
 fs.mkdirSync(path.join(outDir, "license"), { recursive: true });
 fs.writeFileSync(path.join(outDir, "license", "index.html"), licensePage());
 fs.writeFileSync(path.join(outDir, "404.html"), notFoundPage());
 
-const urls = ["https://oadf.dev/", "https://oadf.dev/spec/", "https://oadf.dev/example/", "https://oadf.dev/license/"];
+const urls = [
+  "https://oadf.dev/",
+  "https://oadf.dev/spec/",
+  "https://oadf.dev/qr/",
+  "https://oadf.dev/example/",
+  "https://oadf.dev/license/",
+];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((url) => `  <url><loc>${url}</loc></url>`).join("\n")}

@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://oadf.dev/</loc></url>
   <url><loc>https://oadf.dev/spec/</loc></url>
+  <url><loc>https://oadf.dev/qr/</loc></url>
   <url><loc>https://oadf.dev/example/</loc></url>
   <url><loc>https://oadf.dev/license/</loc></url>
 </urlset>

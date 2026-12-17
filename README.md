@@ -11,3 +11,5 @@ To add an exporter in another application, follow [AGENTS.md](AGENTS.md). Paste 
 > Implement OADF v1 export in this application. Follow https://github.com/inlinkz/oadf/blob/main/AGENTS.md and https://github.com/inlinkz/oadf/blob/main/OADF.md. Use the example package as the oracle. Do not invent fields.
 
 Bluetooth radio layouts are in [bluetooth.md](bluetooth.md). They feed aim CSV columns and are not part of the YAML encoding.
+
+Offline, device-independent QR code transfer of OADF documents and packages is specified in [qr.md](qr.md).

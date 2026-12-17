@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR transfer · Open Archery Data Format</title>
+  <meta name="description" content="OADF version 1 offline QR code transfer specification: single and multi-frame encoding, decoding, safety limits, and test vectors.">
+  <link rel="canonical" href="https://oadf.dev/qr/">
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <meta property="og:title" content="QR transfer · Open Archery Data Format">
+  <meta property="og:description" content="OADF version 1 offline QR code transfer specification: single and multi-frame encoding, decoding, safety limits, and test vectors.">
+  <meta property="og:url" content="https://oadf.dev/qr/">
+  <meta property="og:type" content="website">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">OADF</a>
+    <nav class="site-nav" aria-label="Site"><a href="/spec/">Specification</a><a href="/qr/" aria-current="page">QR transfer</a><a href="/example/">Example</a><a href="/license/">License</a></nav>
+  </header>
+  <main id="content">
+  <div class="wrap spec">
+    <nav class="toc" aria-label="QR transfer">
+      <p>Contents</p>
+      <a href="#two-modes">Two modes</a><a href="#plain-mode-oadf">Plain mode (<code># OADF:</code>)</a><a href="#header-fields" class="sub">Header fields</a><a href="#plain-mode-rules" class="sub">Plain mode rules</a><a href="#compressed-mode-oadf1z">Compressed mode (<code>OADF1Z:</code>)</a><a href="#archive-and-compression" class="sub">Archive and compression</a><a href="#base45-rfc-9285" class="sub">Base45 (RFC 9285)</a><a href="#compressed-encoding" class="sub">Compressed encoding</a><a href="#compressed-decoding" class="sub">Compressed decoding</a><a href="#qr-rendering-and-transfer-guidance">QR rendering and transfer guidance</a><a href="#limits-and-safety-version-1">Limits and safety (version 1)</a><a href="#extensibility">Extensibility</a><a href="#conformance">Conformance</a><a href="#test-vectors">Test vectors</a><a href="#vector-1-plain-mode-single-frame-1-1" class="sub">Vector 1: Plain mode, single frame (<code>1/1</code>)</a><a href="#vector-2-plain-mode-two-frames-1-2-2-2" class="sub">Vector 2: Plain mode, two frames (<code>1/2</code>, <code>2/2</code>)</a><a href="#vector-3-compressed-mode-oadf1z-two-file-zip-bundle-1-2-2-2" class="sub">Vector 3: Compressed mode (<code>OADF1Z</code>), two-file ZIP bundle (<code>1/2</code>, <code>2/2</code>)</a>
+    </nav>
+    <article class="article">
+      <h1 id="qr-transfer">QR transfer</h1>
+<p><strong>Version 1</strong></p>
+<p>QR transfer moves OADF version 1 files and packages between devices using standard QR codes. It needs no network, no cloud account, no pairing, and no vendor-specific protocol: any phone, tablet, desktop, web app, scoreboard, or printed sheet can send or receive the same data.</p>
+<p>QR is transport only. Scanning restores standard OADF version 1 files (<code>OADF.md</code>). It does not introduce a second archery data model.</p>
+<h2 id="two-modes">Two modes</h2>
+<div class="table-scroll"><table><thead><tr><th>Mode</th><th>Prefix</th><th>Encoding</th><th>Best for</th></tr></thead><tbody><tr><td><strong>Plain</strong></td><td><code># OADF:</code></td><td>Raw UTF-8 YAML (or CSV)</td><td>Small rounds, targets, templates, programmes, or universal manual scan with any camera app or LLM</td></tr><tr><td><strong>Compressed</strong></td><td><code>OADF1Z:</code></td><td>RFC 9285 Base45 over raw DEFLATE of a ZIP bundle</td><td>Full sessions, multi-card rounds, heart-rate or aim CSV sidecars, and multi-file packages</td></tr></tbody></table></div>
+<p>Both modes support single static QR codes (<code>1/1</code>) and multi-frame sequences (<code>1/N</code> … <code>N/N</code>) scanned in any order.</p>
+<h2 id="plain-mode-oadf">Plain mode (<code># OADF:</code>)</h2>
+<p>Plain mode wraps raw UTF-8 OADF text behind a single <code>#</code> comment header line. Because <code>#</code> begins a YAML comment, a single-frame (<code>1/1</code>) plain QR code of a YAML file is already a valid OADF v1 YAML document if scanned with a generic camera and pasted directly into a note, editor, or language model.</p>
+<pre><code class="language-text"># OADF:&lt;part&gt;/&lt;total&gt;|id:&lt;crc32&gt;|file:&lt;path&gt;
+&lt;raw UTF-8 text slice&gt;</code></pre>
+<h3 id="header-fields">Header fields</h3>
+<p>Line 1 starts with <code># OADF:</code> and ends with <code>\n</code>. Fields are separated by <code>|</code>:</p>
+<div class="table-scroll"><table><thead><tr><th>Field</th><th>Required</th><th>Format</th><th>Meaning</th></tr></thead><tbody><tr><td><code>&lt;part&gt;/&lt;total&gt;</code></td><td>yes</td><td>1-based decimal integers, no leading zeros</td><td>Frame index and total frames (<code>1 &lt;= part &lt;= total &lt;= 999</code>), immediately after <code># OADF:</code></td></tr><tr><td><code>id:&lt;crc32&gt;</code></td><td>yes</td><td>8 uppercase hex chars (<code>0-9A-F</code>)</td><td>IEEE 802.3 CRC-32 of the reassembled UTF-8 file bytes (after header lines are stripped)</td></tr><tr><td><code>file:&lt;path&gt;</code></td><td>no</td><td>Relative package path</td><td>Suggested OADF path (for example <code>targets/wa-full.target.yaml</code>). Must follow <code>OADF.md</code> Path rules and contain no `</td><td>` or newline</td></tr></tbody></table></div>
+<p>Unknown <code>|key:value</code> fields in the header are ignored by readers.</p>
+<h3 id="plain-mode-rules">Plain mode rules</h3>
+<ul><li><strong>Encoding.</strong> Writers emit UTF-8 with <code>\n</code> line endings (QR Byte mode). For multi-frame plain transfers (<code>total &gt; 1</code>), writers split the raw UTF-8 text on character boundaries — preferably on <code>\n</code> line boundaries — so each frame remains readable on its own.</li><li><strong>Reassembly.</strong> Readers normalize <code>\r\n</code> to <code>\n</code>, strip line 1 (<code># OADF:...\n</code>) from each frame, and concatenate the bodies in order <code>1..total</code> without inserting extra newlines. Readers must not strip trailing <code>\n</code> from frame bodies.</li><li><strong>Verification.</strong> Compute IEEE 802.3 CRC-32 over the concatenated UTF-8 bytes and compare it to <code>id</code>. If it mismatches, discard the buffered frames for that transfer so scanning can restart.</li><li><strong>Standalone documents.</strong> A single plain document (such as a <code>scorecard</code> or <code>programme</code>) may reference relative paths or ids not included in the scan. Readers import it using inline snapshots (such as equipment <code>title</code>/<code>rev</code>/<code>at</code> or repeated <code>weather</code>) and preserve unresolved references.</li></ul>
+<h2 id="compressed-mode-oadf1z">Compressed mode (<code>OADF1Z:</code>)</h2>
+<p>Compressed mode packs one or more OADF v1 files into a standard ZIP archive, compresses the archive as one raw DEFLATE stream, encodes it in RFC 9285 Base45, and splits it into pure QR Alphanumeric frames:</p>
+<pre><code class="language-text">OADF1Z:&lt;part&gt;/&lt;total&gt;:&lt;crc32&gt;:&lt;data&gt;</code></pre>
+<div class="table-scroll"><table><thead><tr><th>Field</th><th>Format</th><th>Meaning</th></tr></thead><tbody><tr><td><code>OADF1Z</code></td><td>Literal <code>OADF1Z</code></td><td>Protocol prefix: OADF QR transport version <code>1</code>, compressed (<code>Z</code>)</td></tr><tr><td><code>&lt;part&gt;/&lt;total&gt;</code></td><td>1-based decimal integers, no leading zeros</td><td>Frame index and total frames (<code>1 &lt;= part &lt;= total &lt;= 999</code>)</td></tr><tr><td><code>&lt;crc32&gt;</code></td><td>8 uppercase hex chars (<code>0-9A-F</code>)</td><td>IEEE 802.3 CRC-32 of the <strong>uncompressed</strong> ZIP archive bytes</td></tr><tr><td><code>&lt;data&gt;</code></td><td>RFC 9285 Base45 slice</td><td>Non-empty slice of the Base45-encoded raw DEFLATE stream</td></tr></tbody></table></div>
+<p>Every character in an <code>OADF1Z:</code> frame belongs to the 45-character ISO/IEC 18004 <strong>QR Alphanumeric mode</strong> alphabet (<code>0-9</code>, <code>A-Z</code>, space, <code>$</code>, <code>%</code>, <code>*</code>, <code>+</code>, <code>-</code>, <code>.</code>, <code>/</code>, <code>:</code>). This avoids raw-binary UTF-8 corruption in scanner SDKs while packing 16 payload bits into 16.5 QR bits (3.1% overhead).</p>
+<h3 id="archive-and-compression">Archive and compression</h3>
+<ul><li><strong>Archive.</strong> A standard ZIP archive containing standard OADF v1 files at package-relative paths — either a complete package (<code>oadf.yaml</code> at the root plus linked files) or a subset of OADF files (for example a scorecard plus its heart-rate CSV).</li><li><strong>Solid compression.</strong> Writers should store ZIP entries uncompressed (<strong>method <code>0</code> / <code>STORE</code></strong>) so the outer raw DEFLATE compresses repeated YAML keys and CSV timestamps across all files together. Readers must accept standard ZIP entries using either <code>STORE</code> (0) or <code>DEFLATE</code> (8).</li><li><strong>DEFLATE.</strong> Outer compression is <strong>raw DEFLATE</strong> per RFC 1951 — no zlib header or Adler-32 trailer (RFC 1950), and no gzip header or trailer (RFC 1952).</li><li><strong>Media.</strong> QR transfer is meant for structured data (YAML and compact CSVs), not large photographs or multi-hour raw sensor dumps. When exporting a package for QR, writers should omit large <code>media/</code> binaries (and heavy <code>series/</code> CSVs) along with their descriptor entries so every remaining path inside the archive resolves.</li></ul>
+<h3 id="base45-rfc-9285">Base45 (RFC 9285)</h3>
+<p>The 45-character alphabet (indices <code>0</code>–<code>44</code>, where index <code>36</code> is ASCII space <code>0x20</code> and index <code>44</code> is <code>:</code>):</p>
+<pre><code class="language-text">0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:</code></pre>
+<p>Encode pairs of bytes <code>[a, b]</code> as three characters (least-significant base-45 digit first), and a single trailing byte <code>[a]</code> as two characters:</p>
+<pre><code class="language-text">pair [a, b]: v = (a &lt;&lt; 8) + b
+             c = v % 45,  d = (v // 45) % 45,  e = v // 2025  -&gt;  A[c] A[d] A[e]
+
+single [a]:  c = a % 45,  d = a // 45                         -&gt;  A[c] A[d]</code></pre>
+<p>Decode groups of three characters <code>(c, d, e)</code> as <code>v = c + 45*d + 2025*e</code> (reject if <code>v &gt; 65535</code>) into <code>[v &gt;&gt; 8, v &amp; 0xFF]</code>, and a final pair <code>(c, d)</code> as <code>v = c + 45*d</code> (reject if <code>v &gt; 255</code>) into <code>[v]</code>. Reject input whose length modulo 3 is <code>1</code>.</p>
+<h3 id="compressed-encoding">Compressed encoding</h3>
+<ol><li>Build a standard ZIP archive containing the OADF v1 files (UTF-8 <code>\n</code> line endings; <code>STORE</code> entries recommended).</li><li>Compute <code>&lt;crc32&gt;</code> over the <strong>uncompressed</strong> ZIP bytes using IEEE 802.3 CRC-32 (reflected polynomial <code>0xEDB88320</code>, init <code>0xFFFFFFFF</code>, final XOR <code>0xFFFFFFFF</code>), formatted as 8 uppercase hex digits.</li><li>Compress the ZIP bytes with raw DEFLATE (RFC 1951).</li><li>Encode the compressed bytes with RFC 9285 Base45.</li><li>Choose <code>total</code> (<code>1 &lt;= total &lt;= 999</code>) and partition the Base45 string into <code>total</code> contiguous, non-empty slices. Writers should balance slice lengths within 1 character (<code>floor(len / total)</code> or <code>ceil(len / total)</code>) so animated frames render at a constant QR version.</li><li>Emit <code>OADF1Z:&lt;part&gt;/&lt;total&gt;:&lt;crc32&gt;:&lt;slice&gt;</code> for <code>part</code> from <code>1</code> to <code>total</code>.</li></ol>
+<h3 id="compressed-decoding">Compressed decoding</h3>
+<ol><li>Strip only leading or trailing <code>\r</code> and <code>\n</code>. <strong>Do not trim spaces (<code>0x20</code>)</strong> — space is a valid Base45 character (digit <code>36</code>).</li><li>Normalize ASCII lowercase <code>a-z</code> to <code>A-Z</code> (handles OS URI handlers that lowercase schemes while leaving spaces and symbols untouched). Ignore frames that do not start with <code>OADF1Z:</code>.</li><li>Split on the <strong>first three <code>:</code> characters only</strong> into <code>OADF1Z</code>, <code>&lt;part&gt;/&lt;total&gt;</code>, <code>&lt;crc32&gt;</code>, and <code>&lt;data&gt;</code>. Do not split <code>&lt;data&gt;</code> on <code>:</code>, because <code>:</code> is Base45 digit <code>44</code>.</li><li>Validate <code>1 &lt;= part &lt;= total &lt;= 999</code> (decimal integers, no leading zeros), 8 hex digits for <code>&lt;crc32&gt;</code>, and that <code>&lt;data&gt;</code> is non-empty and contains only characters from the Base45 alphabet.</li><li>Buffer frames keyed by <code>(&lt;total&gt;, &lt;crc32&gt;)</code>. Accept frames in any order. Ignore duplicate <code>(&lt;part&gt;, &lt;data&gt;)</code>. If <code>&lt;part&gt;</code> repeats with different <code>&lt;data&gt;</code>, clear the buffer for that transfer and start again with the new frame.</li><li>When all parts <code>1..total</code> arrive, concatenate <code>&lt;data&gt;</code> in order <code>1..total</code> and decode RFC 9285 Base45.</li><li>Inflate with raw DEFLATE (RFC 1951) while enforcing the decoded size limit.</li><li>Verify IEEE 802.3 CRC-32 of the inflated ZIP bytes equals <code>&lt;crc32&gt;</code>. If Base45 decode, inflate, or CRC-32 fails, discard the buffered frames for that transfer so scanning can restart cleanly.</li><li>Extract the ZIP entries, verifying every path follows <code>OADF.md</code> Path rules, and import the resulting OADF v1 files.</li></ol>
+<h2 id="qr-rendering-and-transfer-guidance">QR rendering and transfer guidance</h2>
+<p>Readers must accept any valid ISO/IEC 18004 QR Code Model 2 symbol. These defaults give reliable scanning across phones, tablets, desktops, and outdoor light:</p>
+<div class="table-scroll"><table><thead><tr><th>Parameter</th><th>Screen (single)</th><th>Screen (animated)</th><th>Printed paper</th></tr></thead><tbody><tr><td>Symbology</td><td>QR Model 2</td><td>QR Model 2</td><td>QR Model 2</td></tr><tr><td>Error correction</td><td>L (7%) or M (15%)</td><td>L (7%)</td><td>M (15%)</td></tr><tr><td>Target frame length</td><td>Up to ~800 B (plain) or ~1,200 chars (<code>OADF1Z</code>)</td><td>350–650 chars/frame</td><td>Up to ~1,200 chars/code</td></tr><tr><td>Contrast</td><td>Dark modules on light background</td><td>Dark modules on light background</td><td>Dark ink on light paper</td></tr><tr><td>Quiet zone</td><td>At least 4 modules</td><td>At least 4 modules</td><td>At least 4 modules</td></tr></tbody></table></div>
+<ul><li><strong>Avoid inverted colors.</strong> Do not render light modules on a dark background; many cameras fail to lock on inverted symbols.</li><li><strong>Animated playback.</strong> Loop frames <code>1..total</code> continuously at <strong>3–5 frames per second</strong> (200–333 ms per frame), with pause and manual previous/next controls for bright sunlight or older cameras.</li><li><strong>Printed multi-QR sheets.</strong> Multi-frame transfers in either mode may be printed as numbered static QR codes (<code>1/3</code>, <code>2/3</code>, <code>3/3</code>) on paper and scanned in any order.</li><li><strong>Receiver feedback.</strong> Show frame progress (for example <code>3 / 4</code>) during multi-frame scanning so the sender knows when to stop.</li></ul>
+<p>As a sizing reference, the worked 5-file session (<code>oadf.yaml</code>, <code>maria.person.yaml</code>, <code>2026-10-20.session.yaml</code>, <code>2026-10-20-1820.scorecard.yaml</code>, and <code>heart-2026-10-20.csv</code> — 5,194 bytes raw) compresses with <code>STORE</code> ZIP + raw DEFLATE to 1,573 bytes (2,360 Base45 characters), fitting in <strong>4 animated frames</strong> of 590 characters each.</p>
+<h2 id="limits-and-safety-version-1">Limits and safety (version 1)</h2>
+<div class="table-scroll"><table><thead><tr><th>Limit</th><th>Rule</th></tr></thead><tbody><tr><td>Frame count (<code>total</code>)</td><td><code>1</code>–<code>999</code></td></tr><tr><td>Single QR code length</td><td>Must fit ISO/IEC 18004 QR Model 2 capacity (hard max 4,296 Alphanumeric chars or 2,953 UTF-8 bytes at EC L)</td></tr><tr><td>Max decoded size</td><td>Readers must enforce an upper bound during streaming decompression and ZIP extraction to block decompression bombs. Recommended default: <strong>4 MiB</strong> (<code>4,194,304</code> bytes)</td></tr><tr><td>Entry paths</td><td>Both plain <code>file:</code> and ZIP entry paths must follow <code>OADF.md</code> Path rules: relative to package root, <code>/</code> separators, no leading <code>/</code>, no drive prefixes, no <code>..</code> segments escaping root, and no symlinks</td></tr></tbody></table></div>
+<h2 id="extensibility">Extensibility</h2>
+<ul><li>Additive OADF v1 fields, block types, equipment types, devices, target kinds, and <code>extensions.&lt;toolId&gt;</code> pass through both modes unchanged.</li><li>Plain mode ignores unknown <code>|key:value</code> header fields.</li><li>Breaking changes to compressed framing will increment the prefix to <code>OADF2Z:</code>. Readers must ignore QR codes with an unknown prefix rather than crashing.</li></ul>
+<h2 id="conformance">Conformance</h2>
+<p>A writer:</p>
+<ul><li>Encodes valid OADF v1 files or packages without introducing a second schema.</li><li>Uses <code># OADF:&lt;part&gt;/&lt;total&gt;|id:&lt;crc32&gt;[|file:&lt;path&gt;]\n</code> for Plain mode and <code>OADF1Z:&lt;part&gt;/&lt;total&gt;:&lt;crc32&gt;:&lt;base45&gt;</code> for Compressed mode.</li><li>Computes <code>&lt;crc32&gt;</code> as IEEE 802.3 CRC-32 over the uncompressed payload bytes (raw UTF-8 file in Plain mode; uncompressed ZIP archive in Compressed mode).</li><li>Uses RFC 1951 raw DEFLATE and RFC 9285 Base45 for <code>OADF1Z:</code>.</li><li>Renders standard QR Code Model 2 symbols (dark on light, ≥ 4-module quiet zone).</li></ul>
+<p>A reader:</p>
+<ul><li>Supports both Plain (<code># OADF:</code>) and Compressed (<code>OADF1Z:</code>) modes.</li><li>Accepts frames in any order and deduplicates repeated frames from looping sequences.</li><li>Preserves trailing <code>\n</code> in Plain mode and preserves all spaces (<code>0x20</code>) and colons (<code>:</code>) inside <code>OADF1Z:</code> Base45 payloads.</li><li>Rejects malformed frames, invalid Base45, CRC-32 mismatches, decompression bombs, and unsafe paths.</li><li>Outputs standard OADF v1 files and preserves unknown OADF keys per <code>OADF.md</code>.</li></ul>
+<h2 id="test-vectors">Test vectors</h2>
+<p>All inputs below use UTF-8 with <code>\n</code> line endings and a single trailing <code>\n</code>.</p>
+<h3 id="vector-1-plain-mode-single-frame-1-1">Vector 1: Plain mode, single frame (<code>1/1</code>)</h3>
+<p>Input is <code>example/targets/wa-full.target.yaml</code> (62 bytes, CRC-32 <code>970E7238</code>). The QR string is valid YAML as-is:</p>
+<pre><code class="language-yaml"># OADF:1/1|id:970E7238|file:targets/wa-full.target.yaml
+oadf: 1
+type: target
+id: wa-full
+title: WA Full
+kind: wa-full</code></pre>
+<h3 id="vector-2-plain-mode-two-frames-1-2-2-2">Vector 2: Plain mode, two frames (<code>1/2</code>, <code>2/2</code>)</h3>
+<p>Input is <code>example/templates/wa18.session-template.yaml</code> (206 bytes, CRC-32 <code>0A91EAE9</code>).</p>
+<p>Frame 1 (header + first 4 lines, ending with <code>\n</code>):</p>
+<pre><code class="language-yaml"># OADF:1/2|id:0A91EAE9|file:templates/wa18.session-template.yaml
+oadf: 1
+type: session_template
+title: WA 18
+blocks:</code></pre>
+<p>Frame 2 (header + remaining 6 lines, ending with <code>\n</code>):</p>
+<pre><code class="language-yaml"># OADF:2/2|id:0A91EAE9|file:templates/wa18.session-template.yaml
+  - type: text
+    body: Twenty arrows on the blank bale, then one scored card.
+  - type: bulk
+    label: Blank bale
+  - type: scorecard
+    label: WA 18</code></pre>
+<h3 id="vector-3-compressed-mode-oadf1z-two-file-zip-bundle-1-2-2-2">Vector 3: Compressed mode (<code>OADF1Z</code>), two-file ZIP bundle (<code>1/2</code>, <code>2/2</code>)</h3>
+<p>Input is a deterministic <code>STORE</code> ZIP archive (398 bytes, CRC-32 <code>1CA3E32E</code>, zero DOS timestamps) containing two files from <code>example/</code>:</p>
+<ul><li><code>targets/wa-full.target.yaml</code> (62 bytes)</li><li><code>archers/maria/series/aim-1-1-1.csv</code> (35 bytes)</li></ul>
+<p>Compressed with raw DEFLATE level 9 (214 bytes, 321 Base45 characters) and split evenly across two frames (181 and 180 characters total; notice the embedded <code>:</code> and space characters inside <code>&lt;data&gt;</code>):</p>
+<pre><code class="language-text">OADF1Z:1/2:1CA3E32E:-M1O.C*825BC66C7K0TH46NTON1:N1*T5OGOG8A-8B%0KEKA/3C8ELU.A+TI$:0ZXTD-4N8TP05/YKZ85%LEGSA:YKU95+S4DG6.XLQCK4JN5G6GKES*LDOOGY2:885.T6R7LIP7Q2HTOPX9W7D6464CGLC2PI0EJ
+OADF1Z:2/2:1CA3E32E:C4KE$JDXJM/.D3DAIOK9FE3DA/LD:/F6:CR0MW510V4-5JN*4FWTAWC4R4W7EHFT523UPT3I3Y739CJHC3143BHGG%8UF7.50*:L13EP 41*08$35V0R$N6-DIQNCA2GXJJ+1TBFMPM0TA$96DD61VCAAC402QH1</code></pre>
+<p>Because ZIP metadata and raw DEFLATE bitstreams vary across encoders, a writer need not emit identical <code>&lt;data&gt;</code> bytes, provided <code>&lt;crc32&gt;</code> matches its uncompressed ZIP bytes and the frames decode back to the same two OADF files. A reader must decode the two frames above in either order (<code>1/2</code> then <code>2/2</code>, or <code>2/2</code> then <code>1/2</code>), verify CRC-32 <code>1CA3E32E</code>, and extract both exact files.</p>
+    </article>
+  </div></main>
+  <footer class="site-footer">
+    <span>Open Archery Data Format, version 1</span>
+    <a href="/license/">MIT License · akorbeti</a>
+  </footer>
+</body>
+</html>

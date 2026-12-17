@@ -6,7 +6,7 @@ You are adding an Open Archery Data Format version 1 **writer** to a host applic
 
 Read Package, Shared types, and Conformance in `OADF.md`, then walk `example/` from `example/oadf.yaml`. Match that shape. Do not invent a second encoding.
 
-A package is a directory whose root holds `oadf.yaml`. A zip is transport only: unpacking restores the same tree. CSV samples and photos are sidecar files. Never inline sample matrices or image bytes in YAML.
+A package is a directory whose root holds `oadf.yaml`. A zip is transport only: unpacking restores the same tree. CSV samples and photos are sidecar files. Never inline sample matrices or image bytes in YAML. For offline device-to-device QR code transfer, follow `qr.md` (transport only; carries standard OADF v1 documents or zip packages).
 
 Omit documents the host does not have. A solo package may omit the club file.
 
