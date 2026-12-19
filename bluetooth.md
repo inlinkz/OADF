@@ -1,10 +1,10 @@
 # Bluetooth
 
-Two radios feed aim traces. **Xiao** is the Seeed XIAO nRF52840 Sense firmware in the Xiao project. **Mantis** is the MantisX family. The Flutter client speaks both. This file is the GATT map and the packet layout each one uses.
+Two radios feed aim traces. **TunA** is the Seeed XIAO nRF52840 Sense firmware in the `xiao/` project. **Mantis** is the MantisX family. The Flutter client speaks both. This file is the GATT map and the packet layout each one uses.
 
 Bytes are numbered from 0. Multi-byte integers say their endianness. UUIDs are written in the 128-bit form a client compares.
 
-## Xiao
+## TunA
 
 Board: Seeed XIAO nRF52840 Sense. IMU is the LSM6DS3 at I2C `0x6A`. Accelerometer full scale is ±16 g. Gyroscope full scale is ±2000 °/s. Both run at 833 Hz. The microphone is PDM, one channel, 16 kHz, gain 30.
 
@@ -14,11 +14,11 @@ The firmware samples the aim stream at **400 Hz** (one sample every 2500 µs). E
 
 | Field | Value |
 | --- | --- |
-| Local name | `XIAO` plus the last two octets of the BLE address, uppercase. Address `aa:bb:cc:dd:ee:ff` advertises as `XIAOEEFF` |
+| Local name | `TUNA` plus the last two octets of the BLE address, uppercase. Address `aa:bb:cc:dd:ee:ff` advertises as `TUNAEEFF` |
 | Device name | Same string as the local name |
 | Connection interval | 7.5 ms to 15 ms (`BLE.setConnectionInterval(6, 12)`, units of 1.25 ms) |
 
-The client keeps a device whose advertised name starts with `xiao`, ignoring case. After connect it requests MTU 185 and, on Android, high connection priority. Notifications start as soon as the stream characteristic is found. There is no calibration write.
+The client keeps a device whose advertised name starts with `tuna`, ignoring case. After connect it requests MTU 185 and, on Android, high connection priority. Notifications start as soon as the stream characteristic is found. There is no calibration write.
 
 ### GATT
 
@@ -26,7 +26,7 @@ The client keeps a device whose advertised name starts with `xiao`, ignoring cas
 | --- | --- | --- | --- | --- | --- |
 | Device Information | `0000180a-0000-1000-8000-00805f9b34fb` | Firmware Revision | `00002a26-0000-1000-8000-00805f9b34fb` | Read | ASCII `"0.1"` |
 | Battery | `0000180f-0000-1000-8000-00805f9b34fb` | Battery Level | `00002a19-0000-1000-8000-00805f9b34fb` | Read | `uint8` percent. Firmware writes `100` |
-| Xiao | `8f3a0001-5c2e-4b1a-9d47-6e5f4a3b2c10` | Stream | `8f3a0002-5c2e-4b1a-9d47-6e5f4a3b2c10` | Notify | 54 bytes. See the packet below |
+| TunA | `8f3a0001-5c2e-4b1a-9d47-6e5f4a3b2c10` | Stream | `8f3a0002-5c2e-4b1a-9d47-6e5f4a3b2c10` | Notify | 54 bytes. See the packet below |
 
 The stream is notified only while a client has subscribed. The firmware does not send it otherwise.
 
